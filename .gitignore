@@ -1,0 +1,7 @@
+datasets/
+eval/results/
+eval/bin/
+*.err
+/taintcheck
+*.exe
+__pycache__/
