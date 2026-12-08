@@ -73,8 +73,40 @@ login.php: 1 alarm with V5 (V0=1, V1=1, V2=1, V3=1, V4=1, V5=1)
 
 The evaluation needs `gcc`, `git`, `bash` and Python 3, on Linux or WSL. Run everything from the repository root.
 
+The **39 built-in benchmark programs** are compiled into `src/taintcheck.c` and need no extra download — just build and run:
+
 ```sh
-bash eval/fetch_datasets.sh       # about 110 MB, into datasets/
+gcc -O2 -Wall -o taintcheck src/taintcheck.c
+./taintcheck        # runs all 39 programs across V0–V5
+```
+
+The **external test material** is not stored here. Clone each dataset into `datasets/` before running the full evaluation:
+
+```sh
+mkdir -p datasets/heldout && cd datasets
+
+# PHP Vulnerability Test Suite (CWE-89, SQL injection — 9,552 files, labelled by the authors)
+git clone --depth 1 https://github.com/stivalet/PHP-Vulnerability-test-suite.git stivalet
+
+# DVWA — 38 database-calling files
+git clone --depth 1 https://github.com/digininja/DVWA.git dvwa
+
+# SEED SQL injection lab — 4 database-calling files (sparse clone, lab only)
+git clone --depth 1 --filter=blob:none --sparse https://github.com/seed-labs/seed-labs.git seedlabs
+(cd seedlabs && git sparse-checkout set category-web/Web_SQL_Injection)
+
+# held-out applications (downloaded after the checker was frozen)
+cd heldout
+git clone --depth 1 https://github.com/Audi-1/sqli-labs.git          # 84 files
+git clone --depth 1 https://github.com/OWASP/Vulnerable-Web-Application.git  # 7 files
+git clone --depth 1 https://github.com/s4n7h0/xvwa.git                # 12 files
+```
+
+These applications are deliberately vulnerable. The checker only reads them as text. Do not serve them from a web server on a machine you care about.
+
+Then run the full evaluation:
+
+```sh
 bash eval/run_all.sh              # builds, runs everything, writes eval/results/
 python3 eval/tally.py suite       # table for the external suite
 python3 eval/real_table.py        # table for the applications
@@ -86,7 +118,7 @@ python3 eval/real_table.py        # table for the applications
 
 | Material | Size | Labels | Role |
 |---|---|---|---|
-| Built-in benchmark | 39 programs (20 vulnerable, 19 safe) | ground-truth labels | development |
+| Built-in benchmark (in repo) | 39 programs (20 vulnerable, 19 safe) | ground-truth labels | development |
 | [PHP Vulnerability Test Suite](https://github.com/stivalet/PHP-Vulnerability-test-suite), SQL injection part | 9,552 files | by the suite's authors | development |
 | [DVWA](https://github.com/digininja/DVWA) | 38 database-calling files | ground-truth labels | development |
 | [SEED SQL injection lab](https://github.com/seed-labs/seed-labs) | 4 database-calling files | ground-truth labels | development |
@@ -95,8 +127,6 @@ python3 eval/real_table.py        # table for the applications
 | [XVWA](https://github.com/s4n7h0/xvwa) | 12 database-calling files | ground-truth labels | held out |
 
 "Held out" means the application was downloaded and analysed only after the checker was frozen.
-
-The downloaded applications are deliberately vulnerable. The checker only reads them as text. Do not serve them from a web server on a machine you care about.
 
 ## Findings
 
